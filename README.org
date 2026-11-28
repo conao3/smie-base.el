@@ -1,9 +1,14 @@
-#+title: smie-base.el
 #+author: Naoya Yamashita
 
-[[https://github.com/conao3/smie-base.el/blob/master/LICENSE][https://img.shields.io/github/license/conao3/smie-base.el.svg?style=flat-square]]
-[[https://github.com/conao3/smie-base.el/releases][https://img.shields.io/github/tag/conao3/smie-base.el.svg?style=flat-square]]
-[[https://github.com/conao3/smie-base.el/actions][https://github.com/conao3/smie-base.el/workflows/Main%20workflow/badge.svg]]
+#+html: <p align="center"><img src="docs/assets/banner.png" alt="smie-base.el: A collection of Emacs major modes built on the SMIE engine" width="880"></p>
+
+#+html: <p align="center"><strong>A collection of Emacs major modes built on the SMIE engine</strong></p>
+
+#+html: <p align="center"><a href="https://github.com/conao3/smie-base.el/actions/workflows/test.yml"><img src="https://github.com/conao3/smie-base.el/actions/workflows/test.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://elispore.conao3.com/?q=repo:conao3/smie-base.el"><img src="https://img.shields.io/static/v1?label=elispore&amp;message=smie-base.el&amp;color=c96442" alt="Elispore"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/smie-base.el" alt="License"></a> <a href="smie-base.el"><img src="https://img.shields.io/badge/Emacs-26.1%2B-7F5AB6" alt="Emacs 26.1+"></a> <a href="https://github.com/conao3/smie-base.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/smie-base.el?style=flat" alt="GitHub stars"></a></p>
+
+#+html: <p align="center"><a href="#installation">Installation</a> | <a href="#contributing">Contributing</a> | <a href="#license">License</a></p>
+
+#+html: <h1>smie-base.el</h1>
 
 A collection of major modes built on Emacs's SMIE (Simple Minded Indentation Engine).
 
