@@ -34,7 +34,6 @@
 
 (defconst smie-base-ada-mode-syntax-table
   (let ((st (make-syntax-table)))
-    (modify-syntax-entry ?# "<" st)
     (modify-syntax-entry ?- ". 12" st)
     (modify-syntax-entry ?\n ">" st)
     (modify-syntax-entry ?_ "_" st)
@@ -134,9 +133,7 @@ Taken from the grammar in http://relaxng.org/compact-20021121.html")))
            ("is" exp "begin" exp "end" id)
            ;; ("package" id "is" exp "end" id)
            (fn))
-      (fn ("function" id "(" id ":" "in" id ")" "return" id)
-          ("function" id "(" id ":" "in" id ")" "return" id
-           "is" "begin" exp "end" id))
+      (fn ("function" id "(" id ":" "in" id ")" "return" id))
       ;; (exps (exp ";" exp))
       ;; (exp (id)
       ;;      (id "." id))
@@ -195,25 +192,13 @@ Taken from the grammar in http://relaxng.org/compact-20021121.html")))
   "A smie-rules for `smie-base-ada-mode'.
 TOKEN is recognized as KIND."
   (pcase (cons kind token)
-    (`(:after . "is")
-     (save-excursion
-       (smie-base-ada-smie-backward-token)
-       (when (member (smie-base-ada-smie-backward-token)
-                     '("procedure" "package" "body"))
-         `(column . ,(+ (current-column) smie-indent-basic)))))
-    ;; (`(:elem . empty-line-token) " ; ") ; newline indent
-    ;; (`(:before . "{")
-    ;;  (save-excursion
-    ;;    (smie-base-ada-smie-backward-token)
-    ;;    (when (member (smie-base-ada-smie-backward-token)
-    ;;                  '("package" "procedure" "begin"))
-    ;;      `(column . ,(smie-indent-virtual)))))
-    ;; (`(:after . ,(or "=" "|=" "&=")) smie-indent-basic)
-    ))
+    (`(:before . "is") (cons 'column (current-indentation)))
+    (`(:after . "is") smie-indent-basic)))
 
 (define-derived-mode smie-base-ada-mode prog-mode "sb-ADA"
   "Major-mode for ADA of SMIE collection."
-  (setq-local comment-start "#")
+  :syntax-table smie-base-ada-mode-syntax-table
+  (setq-local comment-start "-- ")
   (setq-local font-lock-defaults '(smie-base-ada-mode-font-lock-keywords))
   (setq-local imenu-generic-expression smie-base-ada-imenu-generic-expression)
   (setq-local smie-indent-basic smie-base-ada-indent-basic)
@@ -226,7 +211,6 @@ TOKEN is recognized as KIND."
 
 ;; Local Variables:
 ;; indent-tabs-mode: nil
-;; package-lint-main-file: "../smie-base.el"
 ;; End:
 
 ;;; smie-base-ada.el ends here

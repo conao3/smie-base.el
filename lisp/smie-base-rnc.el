@@ -25,7 +25,7 @@
 
 ;;; Code:
 
-(require 'smie)
+(require 'smie-base)
 
 (defgroup smie-base-rnc nil
   "Major-mode for RNC of SMIE collection."
@@ -33,18 +33,11 @@
   :link '(url-link :tag "Github" "https://github.com/conao3/smie-base.el"))
 
 (defconst smie-base-rnc-syntax-table
-  (let ((st (make-syntax-table)))
-    (modify-syntax-entry ?# "<" st)
-    (modify-syntax-entry ?\n ">" st)
-    (modify-syntax-entry ?- "_" st)
-    (modify-syntax-entry ?. "_" st)
-    (modify-syntax-entry ?: "_" st)
-    (modify-syntax-entry ?_ "_" st)
-    st)
+  (copy-syntax-table smie-base--rnc-syntax-table)
   "A `syntax-table' for `smie-base-rnc-mode'.")
 
 (defconst smie-base-rnc--def-regexp
-  "^[ \t]*\\([\\[:alpha:]][[:alnum:]-._]*\\)[ \t]*=")
+  (concat "^[ \t]*" smie-base--rnc-definition-regexp))
 
 (defconst smie-base-rnc-imenu-generic-expression
   `((nil ,smie-base-rnc--def-regexp 1))
@@ -75,7 +68,7 @@ Taken from the grammar in http://relaxng.org/compact-20021121.html")
    (smie-bnf->prec2
     '((id)
       (args (id) ("{" pattern "}"))
-      (decls (id "=" pattern)
+      (decls (id "=" pattern) (id "|=" pattern) (id "&=" pattern)
              (decls " ; " decls))
       (pattern ("element" args)
                ("attribute" args)
@@ -86,42 +79,12 @@ Taken from the grammar in http://relaxng.org/compact-20021121.html")
                (pattern "+")
                (pattern "*")))
     ;; Resolve precedence ambiguities.
-    '((assoc " ; "))
+    '((assoc " ; ") (nonassoc "=" "|=" "&="))
     '((assoc "," "|" "&") (nonassoc "?" "+" "*"))))
   "A smie-grammar for `smie-base-rnc-mode'.")
 
-(defun smie-base-rnc-smie-forward-token ()
-  "A smie-forward-token for `smie-base-rnc-mode'."
-  (let ((start (point)))
-    (forward-comment (point-max))
-    (if (and (> (point) start)
-             (looking-at "\\(?:\\s_\\|\\sw\\)+[ \t\n]*[|&]?=")
-             (save-excursion
-               (goto-char start)
-               (forward-comment -1)
-               (= (point) start)))
-        " ; "
-      (if (looking-at "\\s.")
-      	  (buffer-substring-no-properties
-      	   (point)
-      	   (progn (forward-char 1) (point)))
-	(smie-default-forward-token)))))
-
-(defun smie-base-rnc-smie-backward-token ()
-  "A smie-backward-token for `smie-base-rnc-mode'."
-  (let ((start (point)))
-    (forward-comment (- (point)))
-    (if (and (< (point) start)
-             (let ((pos (point)))
-               (goto-char start)
-               (prog1 (looking-at "\\(?:\\ s_\\|\\sw\\)+[ \t\n]*=")
-                 (goto-char pos))))
-        " ; "
-      (if (looking-back "\\s." (1- (point)))
-          (buffer-substring-no-properties
-           (point)
-           (progn (forward-char -1) (point)))
-        (smie-default-backward-token)))))
+(defalias 'smie-base-rnc-smie-forward-token #'smie-base--rnc-forward-token)
+(defalias 'smie-base-rnc-smie-backward-token #'smie-base--rnc-backward-token)
 
 (defun smie-base-rnc-smie-rules (kind token)
   "A smie-rules for `smie-base-rnc-mode'.
@@ -155,7 +118,6 @@ TOKEN is recognized as KIND."
 
 ;; Local Variables:
 ;; indent-tabs-mode: nil
-;; package-lint-main-file: "../smie-base.el"
 ;; End:
 
 ;;; smie-base-rnc.el ends here

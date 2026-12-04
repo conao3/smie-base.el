@@ -28,10 +28,69 @@
 
 ;;; Code:
 
+(require 'smie)
+
 (defgroup smie-base nil
   "Major-mode collection based on SMIE."
   :group 'convenience
   :link '(url-link :tag "Github" "https://github.com/conao3/smie-base.el"))
+
+(defconst smie-base--rnc-syntax-table
+  (let ((table (make-syntax-table)))
+    (modify-syntax-entry ?# "<" table)
+    (modify-syntax-entry ?\n ">" table)
+    (dolist (char '(?- ?. ?: ?_))
+      (modify-syntax-entry char "_" table))
+    (dolist (char '(?| ?& ?= ?+ ?*))
+      (modify-syntax-entry char "." table))
+    table)
+  "Common syntax entries for the RNC modes.")
+
+(defconst smie-base--rnc-assignment-regexp "[|&]?=")
+(defconst smie-base--rnc-definition-regexp
+  (concat "\\(\\(?:\\sw\\|\\s_\\)+\\)[ \t\n]*"
+          smie-base--rnc-assignment-regexp))
+
+(defun smie-base--rnc-forward-token ()
+  "Move forward over the next RNC token and return it."
+  (let ((start (point)))
+    (forward-comment (point-max))
+    (cond
+     ((and (> (point) start)
+           (> start (point-min))
+           (looking-at smie-base--rnc-definition-regexp)
+           (save-excursion
+             (goto-char start)
+             (forward-comment -1)
+             (= (point) start)))
+      " ; ")
+     ((looking-at smie-base--rnc-assignment-regexp)
+      (goto-char (match-end 0))
+      (match-string-no-properties 0))
+     ((looking-at "\\s.")
+      (forward-char)
+      (match-string-no-properties 0))
+     (t (smie-default-forward-token)))))
+
+(defun smie-base--rnc-backward-token ()
+  "Move backward over the previous RNC token and return it."
+  (let ((start (point)))
+    (forward-comment (- (point)))
+    (cond
+     ((and (< (point) start)
+           (not (bobp))
+           (save-excursion
+             (goto-char start)
+             (looking-at smie-base--rnc-definition-regexp)))
+      " ; ")
+     ((and (eq (char-before) ?=)
+           (memq (char-before (1- (point))) '(?| ?&)))
+      (backward-char 2)
+      (buffer-substring-no-properties (point) (+ (point) 2)))
+     ((and (not (bobp)) (eq (char-syntax (char-before)) ?.))
+      (backward-char)
+      (buffer-substring-no-properties (point) (1+ (point))))
+     (t (smie-default-backward-token)))))
 
 (provide 'smie-base)
 

@@ -27,13 +27,14 @@
 
 (require 'cort)
 (require 'smie-base)
+(require 'smie-base-rnc)
 (require 'smie-base-rnc-mini)
 (require 'smie-base-ada)
 
 (setq-default indent-tabs-mode nil)
 
 (defmacro cort--buffer-string-with-indent ()
-  "Get `buffer-string' after indent whole buffer."
+  "Return the buffer contents after indenting the entire buffer."
   `(progn
      (let ((inhibit-message t))
        (indent-region (point-min) (point-max))
@@ -95,7 +96,103 @@ recette = element recette {
           }")))
 
 
+(defun smie-base-tests--in-rnc-modes (source check)
+  "Run CHECK with SOURCE in each RNC mode and return both results."
+  (mapcar (lambda (mode)
+            (with-temp-buffer
+              (funcall mode)
+              (insert source)
+              (goto-char (point-min))
+              (funcall check)))
+          '(smie-base-rnc-mode smie-base-rnc-mini-mode)))
+
+(cort-deftest smie-base-rnc/definition-tokens
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "# First definition
+one=text
+# More definitions
+_two|=empty
+three-part.name&=text"
+      (lambda ()
+        (let (forward backward)
+          (dotimes (_ 11)
+            (push (funcall smie-forward-token-function) forward))
+          (dotimes (_ 11)
+            (push (funcall smie-backward-token-function) backward))
+          (list (nreverse forward) backward
+                (equal (funcall smie-backward-token-function) "") (bobp)))))
+     (let ((tokens '("one" "=" "text" " ; " "_two" "|=" "empty"
+                     " ; " "three-part.name" "&=" "text")))
+       (make-list 2 (list tokens tokens t t))))))
+
+(cort-deftest smie-base-rnc/indent-and-navigate
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "foo = text
+_foo |= element entry {
+attribute title { text },
+text
+}
+_bar &= empty
+sibling = text
+"
+      (lambda ()
+        (let ((contents (cort--buffer-string-with-indent)))
+          (search-forward "{")
+          (backward-char)
+          (let ((opening (point)))
+            (forward-sexp)
+            (let ((closing (char-before)))
+              (backward-sexp)
+              (list contents closing (= (point) opening)))))))
+     (make-list 2 (list "foo = text
+_foo |= element entry {
+            attribute title { text },
+            text
+        }
+_bar &= empty
+sibling = text
+"
+                       ?\} t)))))
+
+(cort-deftest smie-base-rnc/incomplete-block
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "item = element entry {\ntext\n"
+      (lambda ()
+        (cort--buffer-string-with-indent)
+        (search-forward "{")
+        (backward-char)
+        (condition-case nil
+            (forward-sexp)
+          (scan-error 'unmatched-brace))))
+     '(unmatched-brace unmatched-brace))))
+
 ;;; smie-base-ada
+
+(cort-deftest smie-base-ada/comment-syntax
+  '((:equal
+     (with-temp-buffer
+       (smie-base-ada-mode)
+       (insert "-- begin\n")
+       (list comment-start (nth 4 (syntax-ppss (1- (point))))))
+     '("-- " t))))
+
+(cort-deftest--major-mode-indent smie-base-ada/function-body
+    #'smie-base-ada-mode
+  '(("function Next (N : in Integer) return Integer is
+-- Declarations
+begin
+return N;
+end Next;
+"
+     "function Next (N : in Integer) return Integer is
+   -- Declarations
+begin
+   return N;
+end Next;
+")))
 
 ;; (cort-deftest--major-mode-indent smie-base-ada/RADWIMPS
 ;;     #'smie-base-ada-mode
