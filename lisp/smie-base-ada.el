@@ -156,37 +156,12 @@ Taken from the grammar in http://relaxng.org/compact-20021121.html")))
   "A smie-grammar for `smie-base-ada-mode'.")
 
 (defun smie-base-ada-smie-forward-token ()
-  "A smie-forward-token for `smie-base-ada-mode'."
-  (let ((start (point)))
-    (forward-comment (point-max))
-    (if (and (> (point) start)
-             (looking-at "\\(?:\\s_\\|\\sw\\)+[ \t\n]*[|&]?=")
-             (save-excursion
-               (goto-char start)
-               (forward-comment -1)
-               (= (point) start)))
-        nil ;; " ; "
-      (if (looking-at "\\s.")
-      	  (buffer-substring-no-properties
-      	   (point)
-      	   (progn (forward-char 1) (point)))
-	(smie-default-forward-token)))))
+  "Move forward over the next Ada token and return its lowercase form."
+  (downcase (smie-default-forward-token)))
 
 (defun smie-base-ada-smie-backward-token ()
-  "A smie-backward-token for `smie-base-ada-mode'."
-  (let ((start (point)))
-    (forward-comment (- (point)))
-    (if (and (< (point) start)
-             (let ((pos (point)))
-               (goto-char start)
-               (prog1 (looking-at "\\(?:\\ s_\\|\\sw\\)+[ \t\n]*=")
-                 (goto-char pos))))
-        nil ;; " ; "
-      (if (looking-back "\\s." (1- (point)))
-          (buffer-substring-no-properties
-           (point)
-           (progn (forward-char -1) (point)))
-        (smie-default-backward-token)))))
+  "Move backward over the previous Ada token and return its lowercase form."
+  (downcase (smie-default-backward-token)))
 
 (defun smie-base-ada-smie-rules (kind token)
   "A smie-rules for `smie-base-ada-mode'.
@@ -203,9 +178,8 @@ TOKEN is recognized as KIND."
   (setq-local imenu-generic-expression smie-base-ada-imenu-generic-expression)
   (setq-local smie-indent-basic smie-base-ada-indent-basic)
   (smie-setup smie-base-ada-smie-grammar #'smie-base-ada-smie-rules
-              ;; :forward-token #'smie-base-ada-smie-forward-token
-              ;; :backward-token #'smie-base-ada-smie-backward-token
-              ))
+              :forward-token #'smie-base-ada-smie-forward-token
+              :backward-token #'smie-base-ada-smie-backward-token))
 
 (provide 'smie-base-ada)
 

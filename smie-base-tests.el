@@ -169,6 +169,25 @@ sibling = text
           (scan-error 'unmatched-brace))))
      '(unmatched-brace unmatched-brace))))
 
+(cort-deftest smie-base-rnc/escaped-identifiers
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "root = empty
+\\element = \\attribute
+"
+      (lambda ()
+        (let ((debug-on-error t)
+              forward backward)
+          (let ((contents (cort--buffer-string-with-indent)))
+            (dotimes (_ 7)
+              (push (funcall smie-forward-token-function) forward))
+            (dotimes (_ 7)
+              (push (funcall smie-backward-token-function) backward))
+            (list contents (nreverse forward) backward)))))
+     (let ((tokens '("root" "=" "empty" " ; " "\\element" "=" "\\attribute")))
+       (make-list 2 (list "root = empty\n\\element = \\attribute\n"
+                         tokens tokens))))))
+
 ;;; smie-base-ada
 
 (cort-deftest smie-base-ada/comment-syntax
@@ -192,6 +211,21 @@ end Next;
 begin
    return N;
 end Next;
+")))
+
+(cort-deftest--major-mode-indent smie-base-ada/mixed-case-keywords
+    #'smie-base-ada-mode
+  '(("PROCEDURE Main IS
+Value : Integer;
+BeGiN
+NULL;
+END Main;
+"
+     "PROCEDURE Main IS
+   Value : Integer;
+BeGiN
+   NULL;
+END Main;
 ")))
 
 ;; (cort-deftest--major-mode-indent smie-base-ada/RADWIMPS

@@ -47,8 +47,9 @@
   "Common syntax entries for the RNC modes.")
 
 (defconst smie-base--rnc-assignment-regexp "[|&]?=")
+(defconst smie-base--rnc-identifier-regexp "\\\\?\\(?:\\sw\\|\\s_\\)+")
 (defconst smie-base--rnc-definition-regexp
-  (concat "\\(\\(?:\\sw\\|\\s_\\)+\\)[ \t\n]*"
+  (concat "\\(" smie-base--rnc-identifier-regexp "\\)[ \t\n]*"
           smie-base--rnc-assignment-regexp))
 
 (defun smie-base--rnc-forward-token ()
@@ -64,7 +65,8 @@
              (forward-comment -1)
              (= (point) start)))
       " ; ")
-     ((looking-at smie-base--rnc-assignment-regexp)
+     ((or (looking-at smie-base--rnc-assignment-regexp)
+          (looking-at smie-base--rnc-identifier-regexp))
       (goto-char (match-end 0))
       (match-string-no-properties 0))
      ((looking-at "\\s.")
@@ -90,6 +92,12 @@
      ((and (not (bobp)) (eq (char-syntax (char-before)) ?.))
       (backward-char)
       (buffer-substring-no-properties (point) (1+ (point))))
+     ((and (not (bobp)) (memq (char-syntax (char-before)) '(?w ?_)))
+      (let ((end (point)))
+        (skip-syntax-backward "w_")
+        (when (eq (char-before) ?\\)
+          (backward-char))
+        (buffer-substring-no-properties (point) end)))
      (t (smie-default-backward-token)))))
 
 (provide 'smie-base)
