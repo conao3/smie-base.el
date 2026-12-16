@@ -25,6 +25,7 @@
 
 ;;; Code:
 
+(require 'imenu)
 (require 'smie)
 
 (defgroup smie-base-ada nil
@@ -41,7 +42,10 @@
   "A `syntax-table' for `smie-base-ada-mode'.")
 
 (defconst smie-base-ada--def-regexp
-  "^[ \t]*procedure[ \t]*\\([\\[:alpha:]][[:alnum:]_]*\\)[ \t]*is")
+  (concat "^[ \t]*\\(?:\\(?:not[ \t]+\\)?overriding[ \t]+\\)?"
+          "\\(?:procedure\\|function\\|package\\(?:[ \t]+body\\)?\\)[ \t]+"
+          "\\([[:alpha:]][[:alnum:]_]*\\(?:\\.[[:alpha:]][[:alnum:]_]*\\)*\\)\\_>")
+  "Regular expression matching Ada subprogram and package names.")
 
 (defconst smie-base-ada-imenu-generic-expression
   `((nil ,smie-base-ada--def-regexp 1))
@@ -170,11 +174,13 @@ TOKEN is recognized as KIND."
     (`(:before . "is") (cons 'column (current-indentation)))
     (`(:after . "is") smie-indent-basic)))
 
+;;;###autoload
 (define-derived-mode smie-base-ada-mode prog-mode "sb-ADA"
   "Major-mode for ADA of SMIE collection."
   :syntax-table smie-base-ada-mode-syntax-table
   (setq-local comment-start "-- ")
-  (setq-local font-lock-defaults '(smie-base-ada-mode-font-lock-keywords))
+  (setq-local font-lock-defaults '(smie-base-ada-mode-font-lock-keywords nil t))
+  (setq-local imenu-case-fold-search t)
   (setq-local imenu-generic-expression smie-base-ada-imenu-generic-expression)
   (setq-local smie-indent-basic smie-base-ada-indent-basic)
   (smie-setup smie-base-ada-smie-grammar #'smie-base-ada-smie-rules

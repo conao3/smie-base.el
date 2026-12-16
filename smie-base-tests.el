@@ -26,6 +26,7 @@
 ;;; Code:
 
 (require 'cort)
+(require 'imenu)
 (require 'smie-base)
 (require 'smie-base-rnc)
 (require 'smie-base-rnc-mini)
@@ -188,6 +189,68 @@ sibling = text
        (make-list 2 (list "root = empty\n\\element = \\attribute\n"
                          tokens tokens))))))
 
+
+(defun smie-base-tests--face-at (text)
+  "Return the face at the first occurrence of TEXT."
+  (save-excursion
+    (goto-char (point-min))
+    (search-forward text)
+    (get-text-property (match-beginning 0) 'face)))
+
+(cort-deftest smie-base-rnc/quoted-literals
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "first = 'a # word'
+second = \"b # word\"
+# real comment
+last = text
+"
+      (lambda ()
+        (font-lock-ensure)
+        (search-forward " = ")
+        (let ((start (point)))
+          (forward-sexp)
+          (let ((literal (buffer-substring-no-properties start (point))))
+            (backward-sexp)
+            (list literal (= (point) start)
+                  (mapcar
+                   (lambda (_)
+                     (search-forward "# ")
+                     (list (and (nth 3 (syntax-ppss)) t)
+                           (and (nth 4 (syntax-ppss)) t)
+                           (get-text-property (point) 'face)))
+                   '(single double comment)))))))
+     (make-list 2
+                '("'a # word'" t
+                  ((t nil font-lock-string-face)
+                   (t nil font-lock-string-face)
+                   (nil t font-lock-comment-face)))))))
+
+(cort-deftest smie-base-rnc/escaped-keyword-font-lock
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "\\element = \\text
+root = element node { text }
+"
+      (lambda ()
+        (font-lock-ensure)
+        (mapcar #'smie-base-tests--face-at
+                '("\\element" "\\text" "element node" "text }"))))
+     (make-list 2 '(font-lock-function-name-face nil
+                    font-lock-keyword-face font-lock-keyword-face)))))
+
+(cort-deftest smie-base-rnc/attribute-font-lock
+  '((:equal
+     (with-temp-buffer
+       (smie-base-rnc-mode)
+       (insert "root = element node { attribute xml:lang{text}, \\attribute }")
+       (font-lock-ensure)
+       (mapcar #'smie-base-tests--face-at '("xml:lang" "{" "{text}" "\\attribute")))
+     (list (if (facep 'nxml-attribute-local-name)
+               'nxml-attribute-local-name
+             'font-lock-variable-name-face)
+           nil nil nil))))
+
 ;;; smie-base-ada
 
 (cort-deftest smie-base-ada/comment-syntax
@@ -227,6 +290,32 @@ BeGiN
    NULL;
 END Main;
 ")))
+
+
+(cort-deftest smie-base-ada/font-lock-and-imenu
+  '((:equal
+     (with-temp-buffer
+       (smie-base-ada-mode)
+       (insert "PROCEDURE Main (N : Integer) IS
+FUNCTION Next RETURN Integer;
+PACKAGE BODY Parent.Child IS
+package Helpers is
+not overriding procedure Adjust;
+procedureNoSpace is
+-- procedure Commented is
+")
+       (font-lock-ensure)
+       (list (mapcar #'smie-base-tests--face-at
+                     '("PROCEDURE" "Main" "FUNCTION" "Next" "Parent.Child"
+                       "Adjust" "procedureNoSpace" "Commented"))
+             (sort (mapcar #'car
+                           (imenu--generic-function imenu-generic-expression))
+                   #'string<)))
+     '((font-lock-keyword-face font-lock-function-name-face
+        font-lock-keyword-face font-lock-function-name-face
+        font-lock-function-name-face font-lock-function-name-face
+        nil font-lock-comment-face)
+       ("Adjust" "Helpers" "Main" "Next" "Parent.Child")))))
 
 ;; (cort-deftest--major-mode-indent smie-base-ada/RADWIMPS
 ;;     #'smie-base-ada-mode

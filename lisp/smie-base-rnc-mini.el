@@ -44,17 +44,10 @@
   "A `imenu-generic-expression' for `smie-base-rnc-mini-mode'.")
 
 (defconst smie-base-rnc-mini-font-lock-keywords
-  `((,(regexp-opt
-       '("namespace" "default" "datatypes" "element" "attribute"
-         "list" "mixed" "parent" "empty" "text" "notAllowed" "external"
-         "grammar" "div" "include" ;; "start"
-         "string" "token" "inherit")
-       'symbols)
-     . font-lock-keyword-face)
+  `((smie-base--rnc-match-keyword . font-lock-keyword-face)
     (,smie-base-rnc-mini--def-regexp
      (1 font-lock-function-name-face)))
-  "A `font-lock-keywords' for `smie-base-rnc-mini-mode'.
-Taken from the grammar in http://relaxng.org/compact-20021121.html")
+  "Font Lock keywords for `smie-base-rnc-mini-mode'.")
 
 (defconst smie-base-rnc-mini-smie-grammar
   (smie-prec2->grammar
@@ -98,6 +91,7 @@ TOKEN is recognized as KIND."
          `(column . ,(smie-indent-virtual)))))
     (`(:after . ,(or "=" "|=" "&=")) smie-indent-basic)))
 
+;;;###autoload
 (define-derived-mode smie-base-rnc-mini-mode prog-mode "sb-RNC-MINI"
   "Major-mode for RNC-MINI of SMIE collection."
   :syntax-table smie-base-rnc-mini-syntax-table

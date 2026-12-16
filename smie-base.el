@@ -38,6 +38,7 @@
 (defconst smie-base--rnc-syntax-table
   (let ((table (make-syntax-table)))
     (modify-syntax-entry ?# "<" table)
+    (modify-syntax-entry ?' "\"" table)
     (modify-syntax-entry ?\n ">" table)
     (dolist (char '(?- ?. ?: ?_))
       (modify-syntax-entry char "_" table))
@@ -51,6 +52,26 @@
 (defconst smie-base--rnc-definition-regexp
   (concat "\\(" smie-base--rnc-identifier-regexp "\\)[ \t\n]*"
           smie-base--rnc-assignment-regexp))
+
+(defconst smie-base--rnc-keyword-regexp
+  (regexp-opt
+   '("namespace" "default" "datatypes" "element" "attribute"
+     "list" "mixed" "parent" "empty" "text" "notAllowed" "external"
+     "grammar" "div" "include" "string" "token" "inherit")
+   'symbols)
+  "Regular expression matching RNC keywords.")
+
+(defun smie-base--rnc-match-unescaped (regexp limit)
+  "Search for REGEXP up to LIMIT, skipping backslash-prefixed matches."
+  (let (found)
+    (while (and (not found) (re-search-forward regexp limit t))
+      (unless (eq (char-before (match-beginning 0)) ?\\)
+        (setq found t)))
+    found))
+
+(defun smie-base--rnc-match-keyword (limit)
+  "Search for the next unescaped RNC keyword up to LIMIT."
+  (smie-base--rnc-match-unescaped smie-base--rnc-keyword-regexp limit))
 
 (defun smie-base--rnc-forward-token ()
   "Move forward over the next RNC token and return it."

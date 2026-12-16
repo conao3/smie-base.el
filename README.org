@@ -31,11 +31,31 @@ A collection of major modes built on Emacs's SMIE (Simple Minded Indentation Eng
 
 ** Manual Installation
 
-Clone this repository and add it to your load-path:
+Clone this repository, add the root and =lisp/= directories to
+your load path, and require the mode you want:
 
 #+begin_src emacs-lisp
 (add-to-list 'load-path "/path/to/smie-base.el")
-(require 'smie-base)
+(add-to-list 'load-path "/path/to/smie-base.el/lisp")
+(require 'smie-base-rnc) ; Or smie-base-rnc-mini or smie-base-ada.
+#+end_src
+
+* Usage
+
+With a package installation, use =M-x smie-base-rnc-mode= for RELAX NG
+Compact Syntax, =M-x smie-base-rnc-mini-mode= for the smaller RNC grammar,
+or =M-x smie-base-ada-mode= for Ada.
+
+Both RNC modes recognize single- and double-quoted literals, so a =#=
+inside a string is not a comment. The full RNC mode also highlights
+attribute names. The Ada mode highlights keywords regardless of case and
+lists named procedures, functions, and packages in Imenu (=M-x imenu=).
+
+These modes do not override your existing file associations. To opt in
+to the full RNC mode for =.rnc= files, add this to your init file:
+
+#+begin_src emacs-lisp
+(add-to-list 'auto-mode-alist '("\\.rnc\\'" . smie-base-rnc-mode))
 #+end_src
 
 * Contributing

@@ -43,25 +43,24 @@
   `((nil ,smie-base-rnc--def-regexp 1))
   "A `imenu-generic-expression' for `smie-base-rnc-mode'.")
 
+(defconst smie-base-rnc--attribute-regexp
+  (concat "\\_<attribute\\_>[ \t\n]+\\("
+          smie-base--rnc-identifier-regexp "\\*?\\|\\*\\)")
+  "Regular expression matching an RNC attribute name after its keyword.")
+
+(defun smie-base-rnc--match-attribute (limit)
+  "Search for the next RNC attribute name up to LIMIT."
+  (smie-base--rnc-match-unescaped smie-base-rnc--attribute-regexp limit))
+
 (defconst smie-base-rnc-font-lock-keywords
-  `((,(regexp-opt
-       '("namespace" "default" "datatypes" "element" "attribute"
-         "list" "mixed" "parent" "empty" "text" "notAllowed" "external"
-         "grammar" "div" "include" ;; "start"
-         "string" "token" "inherit")
-       'symbols)
-     . font-lock-keyword-face)
+  `((smie-base--rnc-match-keyword . font-lock-keyword-face)
     (,smie-base-rnc--def-regexp
      (1 font-lock-function-name-face))
-    ("attribute[ \t\n]+\\([^ ]+\\)"
-     (1 'nxml-attribute-local-name))
-    ;; FIXME: We'd like to use nxml-element-local-name for element names,
-    ;; but by default this looks exactly like font-lock-function-name-face,
-    ;; which we want to use for local pattern definitions.
-    ;; ("element[ \t\n]+\\([^ ]+\\)" (1 'nxml-element-local-name))
-    )
-  "A `font-lock-keywords' for `smie-base-rnc-mode'.
-Taken from the grammar in http://relaxng.org/compact-20021121.html")
+    (smie-base-rnc--match-attribute
+     (1 (if (facep 'nxml-attribute-local-name)
+            'nxml-attribute-local-name
+          font-lock-variable-name-face))))
+  "Font Lock keywords for `smie-base-rnc-mode'.")
 
 (defconst smie-base-rnc-smie-grammar
   (smie-prec2->grammar
@@ -104,6 +103,7 @@ TOKEN is recognized as KIND."
      (and (smie-rule-bolp) (smie-rule-parent-p "(" "{") (smie-rule-parent)))
     (`(,_ . " ; ") (smie-rule-separator kind))))
 
+;;;###autoload
 (define-derived-mode smie-base-rnc-mode prog-mode "sb-RNC"
   "Major-mode for RNC of SMIE collection."
   :syntax-table smie-base-rnc-syntax-table
