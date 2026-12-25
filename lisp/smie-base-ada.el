@@ -121,8 +121,7 @@ You can specify string list or below prepared keyword list.
               . font-lock-keyword-face)
              (,smie-base-ada--def-regexp
               (1 font-lock-function-name-face)))
-           "A `font-lock-keywords' for `smie-base-ada-mode'.
-Taken from the grammar in http://relaxng.org/compact-20021121.html")))
+           "Font Lock keywords for `smie-base-ada-mode'.")))
 
 (defcustom smie-base-ada-indent-basic 3
   "Basic indent for `smie-base-ada-mode'."
@@ -133,7 +132,7 @@ Taken from the grammar in http://relaxng.org/compact-20021121.html")))
   (smie-prec2->grammar
    (smie-bnf->prec2
     '((id)
-      (exp (exp ";")
+      (exp (exp ";" exp)
            ("is" exp "begin" exp "end" id)
            ;; ("package" id "is" exp "end" id)
            (fn))
@@ -156,6 +155,7 @@ Taken from the grammar in http://relaxng.org/compact-20021121.html")))
     ;; '((assoc " ; "))
     ;; '((assoc "," "|") (nonassoc "?" "+"))
     '((nonassoc "procedure" "package")
+      (assoc ";")
       (assoc "is" "begin" "end"))))
   "A smie-grammar for `smie-base-ada-mode'.")
 

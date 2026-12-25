@@ -251,6 +251,77 @@ root = element node { text }
              'font-lock-variable-name-face)
            nil nil nil))))
 
+(defun smie-base-tests--collect-rnc-tokens ()
+  "Collect forward and backward RNC token streams from current buffer."
+  (goto-char (point-min))
+  (let (forward backward)
+    (while (not (eobp))
+      (let ((tok (funcall smie-forward-token-function)))
+        (if (not (equal tok ""))
+            (push tok forward)
+          (unless (eobp)
+            (let ((pos (point)))
+              (forward-sexp 1)
+              (push (buffer-substring-no-properties pos (point)) forward))))))
+    (while (not (bobp))
+      (let ((tok (funcall smie-backward-token-function)))
+        (if (not (equal tok ""))
+            (push tok backward)
+          (unless (bobp)
+            (let ((pos (point)))
+              (backward-sexp 1)
+              (push (buffer-substring-no-properties (point) pos) backward))))))
+    (list (nreverse forward) backward)))
+
+(cort-deftest smie-base-rnc/declaration-tokens-and-indent
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "datatypes xsd = \"http://www.w3.org/2001/XMLSchema-datatypes\"
+namespace rng = \"http://relaxng.org/ns/structure/1.0\"
+default namespace = \"http://example.com\"
+include \"other.rnc\" inherit = rng
+start = text
+"
+      (lambda ()
+        (let ((contents (cort--buffer-string-with-indent)))
+          (cons contents (smie-base-tests--collect-rnc-tokens)))))
+     (let ((expected
+            "datatypes xsd = \"http://www.w3.org/2001/XMLSchema-datatypes\"
+namespace rng = \"http://relaxng.org/ns/structure/1.0\"
+default namespace = \"http://example.com\"
+include \"other.rnc\" inherit = rng
+start = text
+")
+           (tokens
+            '("datatypes" "xsd" "=" "\"http://www.w3.org/2001/XMLSchema-datatypes\""
+              " ; " "namespace" "rng" "=" "\"http://relaxng.org/ns/structure/1.0\""
+              " ; " "default" "namespace" "=" "\"http://example.com\""
+              " ; " "include" "\"other.rnc\"" "inherit" "=" "rng"
+              " ; " "start" "=" "text")))
+       (make-list 2 (list expected tokens tokens))))))
+
+(cort-deftest smie-base-rnc/brace-boundary-tokens
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "grammar {\nstart = text\nfoo = empty\n}\n"
+      (lambda ()
+        (search-forward "{")
+        (let (forward backward)
+          (dotimes (_ 7)
+            (push (funcall smie-forward-token-function) forward))
+          (dotimes (_ 7)
+            (push (funcall smie-backward-token-function) backward))
+          (list (nreverse forward) backward))))
+     (let ((tokens '("start" "=" "text" " ; " "foo" "=" "empty")))
+       (make-list 2 (list tokens tokens))))))
+
+(cort-deftest smie-base-rnc-mini/associative-separator
+  '((:equal
+     (let ((entry (assoc " ; " smie-base-rnc-mini-smie-grammar)))
+       (and (integerp (nth 1 entry))
+            (= (nth 1 entry) (nth 2 entry))))
+     t)))
+
 ;;; smie-base-ada
 
 (cort-deftest smie-base-ada/comment-syntax
@@ -289,6 +360,39 @@ END Main;
 BeGiN
    NULL;
 END Main;
+")))
+
+(cort-deftest--major-mode-indent smie-base-ada/multi-statement-body
+    #'smie-base-ada-mode
+  '(("procedure Outer is
+X : Integer := 1;
+Y : Integer := 2;
+procedure Inner is
+A : Integer;
+B : Integer;
+begin
+A := 1;
+B := A;
+end Inner;
+begin
+Inner;
+X := Y;
+end Outer;
+"
+     "procedure Outer is
+   X : Integer := 1;
+   Y : Integer := 2;
+   procedure Inner is
+      A : Integer;
+      B : Integer;
+   begin
+      A := 1;
+      B := A;
+   end Inner;
+begin
+   Inner;
+   X := Y;
+end Outer;
 ")))
 
 

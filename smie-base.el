@@ -52,6 +52,8 @@
 (defconst smie-base--rnc-definition-regexp
   (concat "\\(" smie-base--rnc-identifier-regexp "\\)[ \t\n]*"
           smie-base--rnc-assignment-regexp))
+(defconst smie-base--rnc-declaration-regexp
+  "\\(?:default\\|namespace\\|datatypes\\|include\\)\\_>")
 
 (defconst smie-base--rnc-keyword-regexp
   (regexp-opt
@@ -62,7 +64,7 @@
   "Regular expression matching RNC keywords.")
 
 (defun smie-base--rnc-match-unescaped (regexp limit)
-  "Search for REGEXP up to LIMIT, skipping backslash-prefixed matches."
+  "Search for REGEXP up to LIMIT, skipping backslash-escaped occurrences."
   (let (found)
     (while (and (not found) (re-search-forward regexp limit t))
       (unless (eq (char-before (match-beginning 0)) ?\\)
@@ -73,18 +75,37 @@
   "Search for the next unescaped RNC keyword up to LIMIT."
   (smie-base--rnc-match-unescaped smie-base--rnc-keyword-regexp limit))
 
+(defun smie-base--rnc-statement-boundary-p (prev-pos next-pos)
+  "Return non-nil if PREV-POS and NEXT-POS span an RNC statement boundary."
+  (and (> prev-pos (point-min))
+       (> next-pos prev-pos)
+       (not (eq (char-syntax (char-before prev-pos)) ?\())
+       (let ((prev-tok
+              (save-excursion
+                (goto-char prev-pos)
+                (when (memq (char-syntax (char-before)) '(?w ?_))
+                  (skip-syntax-backward "w_")
+                  (when (eq (char-before) ?\\)
+                    (backward-char))
+                  (buffer-substring-no-properties (point) prev-pos)))))
+         (not (member prev-tok '("datatypes" "namespace" "default"))))
+       (save-excursion
+         (goto-char next-pos)
+         (or (looking-at smie-base--rnc-declaration-regexp)
+             (and (looking-at smie-base--rnc-definition-regexp)
+                  (not (looking-at "inherit\\_>")))))))
+
 (defun smie-base--rnc-forward-token ()
   "Move forward over the next RNC token and return it."
   (let ((start (point)))
     (forward-comment (point-max))
     (cond
      ((and (> (point) start)
-           (> start (point-min))
-           (looking-at smie-base--rnc-definition-regexp)
            (save-excursion
              (goto-char start)
              (forward-comment -1)
-             (= (point) start)))
+             (= (point) start))
+           (smie-base--rnc-statement-boundary-p start (point)))
       " ; ")
      ((or (looking-at smie-base--rnc-assignment-regexp)
           (looking-at smie-base--rnc-identifier-regexp))
@@ -100,11 +121,7 @@
   (let ((start (point)))
     (forward-comment (- (point)))
     (cond
-     ((and (< (point) start)
-           (not (bobp))
-           (save-excursion
-             (goto-char start)
-             (looking-at smie-base--rnc-definition-regexp)))
+     ((smie-base--rnc-statement-boundary-p (point) start)
       " ; ")
      ((and (eq (char-before) ?=)
            (memq (char-before (1- (point))) '(?| ?&)))

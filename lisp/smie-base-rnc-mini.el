@@ -53,7 +53,7 @@
   (smie-prec2->grammar
    (smie-bnf->prec2
     '((id)
-      (exps (exp) (exp " ; " exp))
+      (exps (exp) (exps " ; " exps))
       (exp (id "=" pat) (id "|=" pat) (id "&=" pat))
       (args (id) ("{" pat "}"))
       (pat (pat "+") (pat "*") (pat "?")
