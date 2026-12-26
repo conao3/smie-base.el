@@ -229,14 +229,15 @@ last = text
 (cort-deftest smie-base-rnc/escaped-keyword-font-lock
   '((:equal
      (smie-base-tests--in-rnc-modes
-      "\\element = \\text
+      "\\element = \\text | \\attribute
 root = element node { text }
 "
       (lambda ()
         (font-lock-ensure)
         (mapcar #'smie-base-tests--face-at
-                '("\\element" "\\text" "element node" "text }"))))
-     (make-list 2 '(font-lock-function-name-face nil
+                '("\\element" "\\text" "text" "\\attribute" "attribute"
+                  "element node" "text }"))))
+     (make-list 2 '(font-lock-function-name-face nil nil nil nil
                     font-lock-keyword-face font-lock-keyword-face)))))
 
 (cort-deftest smie-base-rnc/attribute-font-lock
@@ -313,6 +314,16 @@ start = text
             (push (funcall smie-backward-token-function) backward))
           (list (nreverse forward) backward))))
      (let ((tokens '("start" "=" "text" " ; " "foo" "=" "empty")))
+       (make-list 2 (list tokens tokens))))))
+
+(cort-deftest smie-base-rnc/case-sensitive-boundary-tokens
+  '((:equal
+     (smie-base-tests--in-rnc-modes
+      "start = Include\nInherit = text\n"
+      (lambda ()
+        (let ((case-fold-search t))
+          (smie-base-tests--collect-rnc-tokens))))
+     (let ((tokens '("start" "=" "Include" " ; " "Inherit" "=" "text")))
        (make-list 2 (list tokens tokens))))))
 
 (cort-deftest smie-base-rnc-mini/associative-separator

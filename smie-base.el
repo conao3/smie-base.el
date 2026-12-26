@@ -91,9 +91,10 @@
          (not (member prev-tok '("datatypes" "namespace" "default"))))
        (save-excursion
          (goto-char next-pos)
-         (or (looking-at smie-base--rnc-declaration-regexp)
-             (and (looking-at smie-base--rnc-definition-regexp)
-                  (not (looking-at "inherit\\_>")))))))
+         (let ((case-fold-search nil))
+           (or (looking-at smie-base--rnc-declaration-regexp)
+               (and (looking-at smie-base--rnc-definition-regexp)
+                    (not (looking-at "inherit\\_>"))))))))
 
 (defun smie-base--rnc-forward-token ()
   "Move forward over the next RNC token and return it."
