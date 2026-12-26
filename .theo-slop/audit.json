@@ -1,0 +1,64 @@
+{
+  "base": "26caf3fa679f2757fee2ba344b092a12701e909f",
+  "stage": 1,
+  "scope": "Full review covers smie-base.el, all three lisp modules, smie-base-tests.el, Keg, Makefile, the workflow and lock, sample-1.rnc and 66 RADWIMPS examples including Scratch project.json. Samples are separate examples outside the package and test runner.",
+  "checks": "All 16 active cases have falsifiable expectations. No fixed sleeps, victim processes or redundant callback wrappers found. Token aliases preserve public names. Matcher adapters supply the Font Lock signature. No standalone comments merely restating executable steps warrant removal.",
+  "findings": [
+    {
+      "id": 1,
+      "category": "bug",
+      "location": "smie-base.el:78-96",
+      "title": "RNC boundaries depend on search case folding",
+      "evidence": "In either RNC mode, insert `start = Include\\nInherit = text` with a real newline and call the forward tokenizer seven times from point-min. Default case-fold-search inserts the separator before Include and omits it before Inherit. Binding it to nil puts the separator only before Inherit. Both capitalized names are identifiers. Check both directions with case-sensitive declaration and inherit matches."
+    },
+    {
+      "id": 2,
+      "category": "test gap",
+      "location": "smie-base-tests.el:193-198,229-252",
+      "title": "Escaped references are checked on the backslash",
+      "evidence": "The face helper samples match-beginning. Allowing only escaped text through the keyword matcher in memory leaves all 16 tests green, even though the letters in `\\text` can receive the keyword face. Allowing every escaped keyword fails escaped-keyword-font-lock on the definition. Keep the test and check the first letter after each escape as well."
+    },
+    {
+      "id": 3,
+      "category": "inactive code",
+      "location": "smie-base-tests.el:424-492",
+      "title": "Disabled Ada indentation case",
+      "evidence": "The commented RADWIMPS input and expected output register no test. Compare with sample/RADWIMPS.adb before deciding whether to activate the nested package case. The commented provide also has no effect."
+    },
+    {
+      "id": 4,
+      "category": "inactive code",
+      "location": "lisp/smie-base-ada.el:137-156 and lisp/smie-base-rnc-mini.el:63-71",
+      "title": "Commented grammar alternatives",
+      "evidence": "Ada includes inactive package and expression productions, RNC patterns and precedence lists. Mini repeats inactive pattern rules. Only the active forms reach smie-bnf->prec2."
+    },
+    {
+      "id": 5,
+      "category": "redundant operation",
+      "location": "lisp/smie-base-ada.el:86-88",
+      "title": "Single argument append",
+      "evidence": "The Ada 83 constant uses append with one list. This returns the identical list without copying. Preserve the public constant."
+    },
+    {
+      "id": 6,
+      "category": "duplication",
+      "location": "lisp/smie-base-rnc.el:39-43,67-82,92-100 and lisp/smie-base-rnc-mini.el:39-43,53-75,85-91",
+      "title": "Shared RNC rules appear twice",
+      "evidence": "Both modes anchor the same definition pattern, use the same precedence lists and look back two tokens for brace alignment. Preserve separate mode entry points and the full mode declaration and separator behavior."
+    },
+    {
+      "id": 7,
+      "category": "duplication",
+      "location": "smie-base-tests.el:119-125,180-187,309-314",
+      "title": "Repeated token collection",
+      "evidence": "Three fixtures push a fixed count of tokens in both directions and reverse the forward list. A shared count-based helper must preserve point and the separate beginning-of-buffer check. The whole-buffer helper skips sexps and has different semantics."
+    },
+    {
+      "id": 8,
+      "category": "redundant form",
+      "location": "smie-base-tests.el:37-42",
+      "title": "Single form progn",
+      "evidence": "The indentation macro wraps one let in progn. The let already returns the buffer substring."
+    }
+  ]
+}

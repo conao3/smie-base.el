@@ -1,0 +1,39 @@
+{
+  "base": "26caf3fa679f2757fee2ba344b092a12701e909f",
+  "environment": "Codex Cloud, Debian 13 amd64, Emacs 30.1, warm Keg dependencies",
+  "command": "make test",
+  "wall_ms": [
+    1987.38237,
+    2039.415221,
+    2147.116878,
+    2849.800305,
+    2605.564713,
+    2242.866225,
+    2208.679668,
+    1930.190458,
+    2001.372308,
+    1801.832942
+  ],
+  "median_ms": 2093.2660495,
+  "runs": 10,
+  "passed_per_run": 16,
+  "failed": 0,
+  "errors": 0,
+  "flaky_tests_observed": [],
+  "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "keg_commit": "361ef1a182aaeb4bc92307870e31de0fa15ec9a0",
+  "cort": "20261225.728",
+  "ansi": "20251118.230",
+  "timing": "perf_counter_ns around each make test including build, after one successful warmup"
+}
