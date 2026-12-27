@@ -1,4 +1,4 @@
-#+author: Naoya Yamashita
+#+author: conao3
 
 #+html: <p align="center"><img src="docs/assets/banner.png" alt="smie-base.el: A collection of Emacs major modes built on the SMIE engine" width="880"></p>
 
@@ -6,88 +6,54 @@
 
 #+html: <p align="center"><a href="https://github.com/conao3/smie-base.el/actions/workflows/test.yml"><img src="https://github.com/conao3/smie-base.el/actions/workflows/test.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://elispore.conao3.com/?q=repo:conao3/smie-base.el"><img src="https://img.shields.io/static/v1?label=elispore&amp;message=smie-base.el&amp;color=c96442" alt="Elispore"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/smie-base.el" alt="License"></a> <a href="smie-base.el"><img src="https://img.shields.io/badge/Emacs-26.1%2B-7F5AB6" alt="Emacs 26.1+"></a> <a href="https://github.com/conao3/smie-base.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/smie-base.el?style=flat" alt="GitHub stars"></a></p>
 
-#+html: <p align="center"><a href="#installation">Installation</a> | <a href="#contributing">Contributing</a> | <a href="#license">License</a></p>
+#+html: <p align="center"><a href="#quick-start">Quick Start</a> | <a href="#example">Example</a> | <a href="#modes">Modes</a> | <a href="#license">License</a></p>
 
-#+html: <h1>smie-base.el</h1>
+Maintaining custom indentation for languages without built-in Emacs major modes often leads to fragile line-by-line regex rules. =smie-base.el= provides major modes built on Emacs's Simple Minded Indentation Engine (SMIE) for RELAX NG Compact Syntax and Ada on Emacs 26.1+.
 
-A collection of major modes built on Emacs's SMIE (Simple Minded Indentation Engine).
+* Quick Start
 
-[[https://github.com/conao3/smie-base.el][https://raw.githubusercontent.com/conao3/files/master/blob/smie-base.el/smie-base.gif]]
-
-* Installation
-
-** Using leaf.el
+Install from GitHub on Emacs 29+:
 
 #+begin_src emacs-lisp
-(leaf smie-base :ensure t)
+(package-vc-install "https://github.com/conao3/smie-base.el")
 #+end_src
 
-** Using use-package
+With =straight.el=:
 
 #+begin_src emacs-lisp
-(use-package smie-base
-  :ensure t)
+(straight-use-package
+ '(smie-base :type git :host github :repo "conao3/smie-base.el"
+             :files ("*.el" "lisp/*.el")))
 #+end_src
 
-** Manual Installation
-
-Clone this repository, add the root and =lisp/= directories to
-your load path, and require the mode you want:
+For manual installation, add both the repository root and =lisp/= to =load-path=:
 
 #+begin_src emacs-lisp
 (add-to-list 'load-path "/path/to/smie-base.el")
 (add-to-list 'load-path "/path/to/smie-base.el/lisp")
-(require 'smie-base-rnc) ; Or smie-base-rnc-mini or smie-base-ada.
+(require 'smie-base-rnc-mode)
+(require 'smie-base-ada-mode)
 #+end_src
 
-* Usage
+* Example
 
-With a package installation, use =M-x smie-base-rnc-mode= for RELAX NG
-Compact Syntax, =M-x smie-base-rnc-mini-mode= for the smaller RNC grammar,
-or =M-x smie-base-ada-mode= for Ada.
-
-Both RNC modes recognize single- and double-quoted literals, so a =#=
-inside a string is not a comment. The full RNC mode also highlights
-attribute names. The Ada mode highlights keywords regardless of case and
-lists named procedures, functions, and packages in Imenu (=M-x imenu=).
-
-These modes do not override your existing file associations. To opt in
-to the full RNC mode for =.rnc= files, add this to your init file:
+Modes are opt-in and do not modify =auto-mode-alist= automatically. Bind extensions explicitly in your init file:
 
 #+begin_src emacs-lisp
 (add-to-list 'auto-mode-alist '("\\.rnc\\'" . smie-base-rnc-mode))
+(add-to-list 'auto-mode-alist '("\\.ad[bs]\\'" . smie-base-ada-mode))
+
+(setq smie-base-ada-indent-basic 3)
 #+end_src
 
-* Contributing
+* Modes
 
-Contributions are welcome. Please feel free to submit issues and pull requests.
+Shared RNC tokenization helpers live in =smie-base.el=, and individual major modes live under =lisp/=.
 
-** Development Setup
-
-1. Install [[https://github.com/conao3/keg][keg]] for testing:
-
-   #+begin_src shell
-   git clone https://github.com/conao3/keg ~/.keg
-   export PATH="$HOME/.keg/bin:$PATH"
-   #+end_src
-
-2. Run tests:
-
-   #+begin_src shell
-   make test
-   #+end_src
-
-** Workflow
-
-#+begin_src shell
-git checkout -b feature-branch
-# Make your changes
-make test
-git commit -am "Description of changes"
-#+end_src
+- =smie-base-rnc-mode=: Full RELAX NG Compact Syntax grammar with SMIE indentation, single- and double-quoted literal support, =#= comments, attribute name highlighting (=smie-base-rnc--match-attribute=), and Imenu support.
+- =smie-base-rnc-mini-mode=: Compact RELAX NG Compact Syntax grammar sharing the RNC tokenizer, literal/comment handling, and Imenu definitions.
+- =smie-base-ada-mode=: Ada major mode with case-insensitive keyword font-lock, case-insensitive Imenu (=imenu-case-fold-search t=) for named procedures, functions, and packages, customizable =smie-base-ada-keywords= (defaulting to the Ada 2012 keyword list), and =smie-base-ada-indent-basic= (default =3=).
 
 * License
 
-GPLv3. See [[https://github.com/conao3/smie-base.el/blob/master/LICENSE][LICENSE]] for details.
-
-Copyright (c) Naoya Yamashita
+Licensed under the GNU General Public License v3.0. See [[file:LICENSE][LICENSE]].
